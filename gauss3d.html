@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gauss's Law — 3D Interactive</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Bricolage+Grotesque:wght@300;400;600;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#04040c;--bg2:#08081a;--bdr:rgba(255,255,255,.055);--txt:#d0d0e4;--dim:#555;--cyan:#4de;--gold:#fdc;--red:#f66;--grn:#5e8;--yel:#fd6}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:'Bricolage Grotesque',sans-serif;font-weight:300;line-height:1.7}
+::selection{background:rgba(68,221,238,.18)}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(4,4,12,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--bdr);padding:.5rem 1.4rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+nav .lg{font-weight:800;font-size:.85rem;background:linear-gradient(135deg,var(--cyan),#58f);-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+nav .lk{display:flex;gap:.35rem;flex-wrap:wrap}
+nav .lk a{font-size:.62rem;color:var(--dim);text-decoration:none;padding:2px 8px;border-radius:12px;border:1px solid transparent;transition:.2s}
+nav .lk a:hover{color:var(--cyan);border-color:rgba(68,221,238,.18)}
+
+/* HERO */
+.hero{text-align:center;padding:3.5rem 1.5rem 2rem;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(68,221,238,.035),transparent 65%);pointer-events:none}
+.hero h1{font-size:clamp(1.8rem,5vw,3rem);font-weight:800;letter-spacing:-1.5px;position:relative}
+.hero h1 span{color:var(--cyan)}
+.hero p{color:var(--dim);font-size:.88rem;max-width:520px;margin:.5rem auto 0;position:relative}
+
+.wrap{max-width:900px;margin:0 auto;padding:0 1.4rem}
+.sec{padding:2.2rem 0;border-bottom:1px solid var(--bdr)}.sec:last-child{border-bottom:none;padding-bottom:4rem}
+.st{font-size:1.3rem;font-weight:800;letter-spacing:-.4px;margin-bottom:.1rem}
+.st .n{color:var(--cyan);font-family:'JetBrains Mono',monospace;font-size:.68rem;margin-right:.35rem;vertical-align:middle}
+.ss{color:var(--dim);font-size:.78rem;margin-bottom:1rem}
+.pr{font-size:.87rem;color:#99a;margin-bottom:.9rem;line-height:1.75}.pr strong{color:var(--txt);font-weight:600}
+
+/* 3D SIM */
+.sim{background:var(--bg2);border:1px solid var(--bdr);border-radius:12px;overflow:hidden;margin:1rem 0;position:relative}
+.sim canvas{display:block;width:100%!important;height:auto!important;cursor:grab;touch-action:none}
+.sim canvas:active{cursor:grabbing}
+.sim .tg{position:absolute;top:6px;right:8px;font-size:.5rem;padding:2px 6px;border-radius:8px;background:rgba(68,221,238,.08);color:var(--cyan);font-weight:700;letter-spacing:.6px;text-transform:uppercase;pointer-events:none}
+.sim .ht{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:.5rem;color:rgba(255,255,255,.15);pointer-events:none;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+
+/* CONTROLS */
+.ct{padding:.55rem 1rem;border-top:1px solid var(--bdr);display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;background:rgba(0,0,0,.1)}
+.ct label{font-size:.68rem;color:var(--dim);display:flex;align-items:center;gap:.3rem}
+.ct input[type=range]{width:95px;accent-color:var(--cyan)}
+.ct .v{font-family:'JetBrains Mono',monospace;font-size:.66rem;color:var(--cyan);min-width:24px}
+.ct button{padding:2px 10px;border:1px solid rgba(68,221,238,.18);background:rgba(68,221,238,.05);color:var(--cyan);border-radius:5px;font-family:inherit;font-size:.65rem;font-weight:600;cursor:pointer;transition:.2s}
+.ct button:hover{background:rgba(68,221,238,.1)}
+.ct button.on{background:rgba(68,221,238,.16);border-color:rgba(68,221,238,.35)}
+
+/* EQUATION BOX */
+.eq{background:rgba(68,221,238,.02);border:1px solid rgba(68,221,238,.08);border-radius:10px;padding:.7rem 1rem;margin:.8rem 0;text-align:center}
+.eq .el{font-family:'Caveat',cursive;color:var(--cyan);font-size:.85rem;font-weight:700;margin-bottom:.2rem}
+.eq .em{min-height:30px;display:flex;align-items:center;justify-content:center}
+.eq .em .katex{font-size:1.05rem!important}
+.eq .en{font-size:.65rem;color:var(--dim);margin-top:.2rem}
+
+/* DERIVATION STEPS */
+.steps{counter-reset:s}
+.sc{background:var(--bg2);border:1px solid var(--bdr);border-radius:9px;padding:.85rem 1rem .85rem 2.8rem;margin:.45rem 0;counter-increment:s;position:relative}
+.sc::before{content:counter(s);position:absolute;left:.8rem;top:.85rem;font-family:'JetBrains Mono',monospace;font-size:.6rem;font-weight:700;color:var(--cyan);background:rgba(68,221,238,.07);width:17px;height:17px;border-radius:4px;display:flex;align-items:center;justify-content:center}
+.sc .t{font-weight:600;font-size:.82rem;color:var(--txt);margin-bottom:.1rem}
+.sc .b{font-size:.78rem;color:#88a;line-height:1.7}
+.sc .e{margin:.35rem 0;text-align:center}
+
+/* CALLOUT BOXES */
+.bx{border-radius:9px;padding:.7rem 1rem;margin:.9rem 0;font-size:.82rem;line-height:1.7}
+.bx .bt{font-family:'Caveat',cursive;font-size:.88rem;font-weight:700;margin-bottom:.1rem}
+.bx.ins{background:rgba(85,238,136,.02);border:1px solid rgba(85,238,136,.07);color:#aba}.bx.ins .bt{color:var(--grn)}
+.bx.wrn{background:rgba(255,102,102,.02);border:1px solid rgba(255,102,102,.07);color:#baa}.bx.wrn .bt{color:var(--red)}
+.bx.tip{background:rgba(255,221,102,.015);border:1px solid rgba(255,221,102,.07);color:#bba}.bx.tip .bt{color:var(--yel)}
+
+@media(max-width:640px){nav{flex-direction:column;gap:.2rem;padding:.35rem .7rem}nav .lk{justify-content:center}.ct{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+
+<nav>
+<div class="lg">∮ Gauss's Law — 3D</div>
+<div class="lk">
+<a href="#idea">Big Idea</a><a href="#flux">Flux Lab</a><a href="#sphere">Sphere</a><a href="#cyl">Cylinder</a><a href="#plane">Plane</a><a href="#cond">Conductors</a>
+</div>
+</nav>
+
+<div class="hero"><h1>Gauss's <span>Law</span></h1><p>Drag to orbit every 3D scene. Adjust charges, radii, densities — watch the math rebuild live.</p></div>
+
+<div class="wrap">
+
+<!-- ═══ 01 BIG IDEA ═══ -->
+<div class="sec" id="idea">
+<div class="st"><span class="n">01</span>The Big Idea</div>
+<div class="ss">One equation connects flux through any closed surface to enclosed charge</div>
+<div class="eq"><div class="el">Gauss's Law</div><div class="em" id="eqGL"></div><div class="en">Φ = total flux · Q_enc = enclosed charge · ε₀ ≈ 8.85×10⁻¹² C²/(N·m²)</div></div>
+<div class="pr">Pick <strong>any</strong> closed surface. The total electric flux through it equals Q_enc / ε₀. Doesn't matter how weird the surface shape is — only what's <strong>inside</strong>. Charges outside contribute zero net flux because their field lines enter and exit the surface equally.</div>
+<div class="bx tip"><div class="bt">🎈 Fish Net Analogy</div>Throw a net (Gaussian surface) in the ocean. Fish (field lines) passing through = only fish <strong>inside</strong> the net. A fish outside swims in one side, out the other — net zero. Make the net bigger? Same fish inside → same count.</div>
+<div class="eq"><div class="el">The Magic: When Symmetry Lets E Come Out</div><div class="em" id="eqMag"></div><div class="en">If E is constant & perpendicular to surface everywhere → E factors out → E × Area = Q_enc/ε₀</div></div>
+</div>
+
+<!-- ═══ 02 FLUX LAB ═══ -->
+<div class="sec" id="flux">
+<div class="st"><span class="n">02</span>3D Flux Lab</div>
+<div class="ss">Orbit · resize Gaussian sphere · add charges · watch flux update</div>
+<div class="sim" id="bxFl"><div class="tg">3D Interactive</div><div class="ht">drag to orbit · scroll to zoom · drag charges</div></div>
+<div class="ct">
+<label>Gaussian R: <input type="range" id="flR" min="1" max="5" step=".1" value="2.5"> <span class="v" id="flRv">2.5</span></label>
+<button onclick="addFQ(1)">+ Positive</button>
+<button onclick="addFQ(-1)">+ Negative</button>
+<button onclick="clearFQ()">Clear</button>
+</div>
+<div class="eq"><div class="el">Live Equation</div><div class="em" id="eqFl"></div><div class="en" id="flN">Add charges to see equation update in real-time</div></div>
+<div class="bx ins"><div class="bt">🔑 Try This</div>Put a charge inside → resize the Gaussian sphere → flux stays the same. Move a charge outside → zero contribution. That's Gauss's Law.</div>
+</div>
+
+<!-- ═══ 03 SPHERE ═══ -->
+<div class="sec" id="sphere">
+<div class="st"><span class="n">03</span>Spherical: Point Charge → Coulomb's Law</div>
+<div class="ss">Derive E = kQ/r² from Gauss's Law</div>
+<div class="sim" id="bxSp"><div class="tg">3D</div><div class="ht">drag to orbit · scroll to zoom</div></div>
+<div class="ct">
+<label>r: <input type="range" id="spR" min="1.2" max="4" step=".1" value="2.5"> <span class="v" id="spRv">2.5</span></label>
+<label>Q: <input type="range" id="spQ" min="1" max="8" step="1" value="3"> <span class="v" id="spQv">3</span></label>
+</div>
+<div class="eq"><div class="el">Live Derivation</div><div class="em" id="eqSp"></div></div>
+<div class="steps">
+<div class="sc"><div class="t">Choose a concentric sphere of radius r</div><div class="b">By symmetry, E is radial and constant everywhere on this sphere. E⃗ ∥ dA⃗ at every point. The <span style="color:var(--yel)">gold arrows</span> are E, the <span style="color:var(--grn)">green arrows</span> are dA⃗.</div></div>
+<div class="sc"><div class="t">E comes out of the integral</div><div class="b">E⃗·dA⃗ = E dA everywhere, and E is constant → ∮E dA = E · 4πr²</div><div class="e" id="eqS1"></div></div>
+<div class="sc"><div class="t">Solve for E → Coulomb's Law</div><div class="b">Set equal to Q/ε₀. That's Coulomb's Law — derived from Gauss's Law.</div><div class="e" id="eqS2"></div></div>
+</div>
+</div>
+
+<!-- ═══ 04 CYLINDER ═══ -->
+<div class="sec" id="cyl">
+<div class="st"><span class="n">04</span>Cylindrical: Infinite Line Charge</div>
+<div class="ss">E = λ/(2πε₀r) — drops as 1/r, not 1/r²</div>
+<div class="sim" id="bxCy"><div class="tg">3D</div><div class="ht">drag to orbit</div></div>
+<div class="ct">
+<label>r: <input type="range" id="cyR" min="0.5" max="3" step=".1" value="1.5"> <span class="v" id="cyRv">1.5</span></label>
+<label>λ: <input type="range" id="cyL" min="1" max="6" step="1" value="3"> <span class="v" id="cyLv">3</span></label>
+</div>
+<div class="eq"><div class="el">Live Derivation</div><div class="em" id="eqCy"></div></div>
+<div class="steps">
+<div class="sc"><div class="t">Coaxial cylinder: radius r, length L</div><div class="b">E is radial → E ⊥ curved surface (contributes), E ∥ caps (zero). <span style="color:var(--red)">Red caps</span> = zero flux. <span style="color:var(--yel)">Gold arrows</span> = E on curved surface.</div></div>
+<div class="sc"><div class="t">Only curved surface matters</div><div class="b">∮E dA = E · 2πrL. Caps give zero because E⃗·dA⃗ = 0 on them.</div><div class="e" id="eqC1"></div></div>
+<div class="sc"><div class="t">Q_enc = λL → solve for E</div><div class="b">E ~ 1/r because field spreads over cylinder (area ~ r), not sphere (area ~ r²).</div><div class="e" id="eqC2"></div></div>
+</div>
+<div class="bx wrn"><div class="bt">⚠️ Why 1/r not 1/r²?</div>Point → sphere (4πr²) → E ~ 1/r². Line → cylinder (2πrL) → E ~ 1/r. Sheet → no spreading → E = const. The geometry of how field spreads determines the power law.</div>
+</div>
+
+<!-- ═══ 05 PLANE ═══ -->
+<div class="sec" id="plane">
+<div class="st"><span class="n">05</span>Planar: Infinite Sheet</div>
+<div class="ss">E = σ/(2ε₀) — constant, independent of distance</div>
+<div class="sim" id="bxPl"><div class="tg">3D</div><div class="ht">drag to orbit</div></div>
+<div class="ct">
+<label>σ: <input type="range" id="plS" min="1" max="6" step="1" value="3"> <span class="v" id="plSv">3</span></label>
+<label>Pillbox h: <input type="range" id="plH" min="0.4" max="2.5" step=".1" value="1.2"> <span class="v" id="plHv">1.2</span></label>
+</div>
+<div class="eq"><div class="el">Live Derivation</div><div class="em" id="eqPl"></div></div>
+<div class="steps">
+<div class="sc"><div class="t">Pillbox straddling the sheet</div><div class="b">E ⊥ sheet on both sides. <span style="color:var(--grn)">Green caps</span> catch the flux. Curved wall contributes zero (E ∥ wall).</div></div>
+<div class="sc"><div class="t">Φ = 2EA, Q_enc = σA</div><div class="b">Two caps each give EA. Wall gives zero.</div><div class="e" id="eqP1"></div></div>
+<div class="sc"><div class="t">E = σ/(2ε₀) — uniform!</div><div class="b">Doesn't depend on distance. This is why capacitor fields are uniform.</div><div class="e" id="eqP2"></div></div>
+</div>
+<div class="bx ins"><div class="bt">🔑 Capacitor Connection</div>Two sheets (+σ, −σ): fields add between → E = σ/ε₀. Cancel outside → E = 0. That's your parallel-plate capacitor.</div>
+</div>
+
+<!-- ═══ 06 CONDUCTORS ═══ -->
+<div class="sec" id="cond">
+<div class="st"><span class="n">06</span>Gauss + Conductors</div>
+<div class="ss">E=0 inside · charge on surface · E=σ/ε₀ at surface · cavities</div>
+<div class="sim" id="bxCd"><div class="tg">3D</div><div class="ht">drag to orbit</div></div>
+<div class="ct">
+<button class="on" id="cm0" onclick="setCM(0)">E=0 inside</button>
+<button id="cm1" onclick="setCM(1)">Surface σ</button>
+<button id="cm2" onclick="setCM(2)">E at surface</button>
+<button id="cm3" onclick="setCM(3)">Cavity +Q</button>
+</div>
+<div class="eq"><div class="el" id="cdL">E = 0 Inside Conductor</div><div class="em" id="eqCd"></div><div class="en" id="cdN">If E ≠ 0, charges move until it is. Gauss confirms: Q_enc = 0 inside.</div></div>
+<div class="steps">
+<div class="sc"><div class="t">E = 0 inside conductor</div><div class="b">If E ≠ 0 → F = qE moves charges → redistribution until E = 0. Gauss: Q_enc = 0 for any surface inside the metal.</div></div>
+<div class="sc"><div class="t">All excess charge on surface</div><div class="b">Q_enc = 0 inside → no bulk charge → everything on the outer surface.</div></div>
+<div class="sc"><div class="t">E = σ/ε₀ just outside</div><div class="b">Tiny pillbox at surface. Inside cap (E=0) + outside cap (E≠0) → EA = σA/ε₀.</div><div class="e" id="eqCd1"></div></div>
+<div class="sc"><div class="t">Cavity: inner −Q, outer +Q</div><div class="b">+Q in cavity induces −Q on inner surface (Gauss in metal). Outer = +Q (shell stays neutral).</div></div>
+</div>
+</div>
+
+</div>
+
+<script>
+// ═══ KATEX ═══
+function rk(id,t){const e=document.getElementById(id);if(e)try{katex.render(t,e,{displayMode:true,throwOnError:false})}catch(x){}}
+rk('eqGL','\\oint\\vec{E}\\cdot d\\vec{A}=\\frac{Q_{\\text{enc}}}{\\varepsilon_0}');
+rk('eqMag','\\oint E\\,dA=E\\oint dA=E\\times A_{\\text{surface}}');
+rk('eqS1','E\\cdot4\\pi r^2=\\frac{Q}{\\varepsilon_0}');
+rk('eqS2','\\boxed{E=\\frac{Q}{4\\pi\\varepsilon_0 r^2}=\\frac{kQ}{r^2}}');
+rk('eqC1','E\\cdot2\\pi rL+0_{\\text{caps}}=\\frac{\\lambda L}{\\varepsilon_0}');
+rk('eqC2','\\boxed{E=\\frac{\\lambda}{2\\pi\\varepsilon_0 r}}');
+rk('eqP1','2EA=\\frac{\\sigma A}{\\varepsilon_0}');
+rk('eqP2','\\boxed{E=\\frac{\\sigma}{2\\varepsilon_0}}');
+rk('eqCd1','EA=\\frac{\\sigma A}{\\varepsilon_0}\\implies E=\\frac{\\sigma}{\\varepsilon_0}');
+
+// ═══ THREE.JS SHARED ═══
+const BG=0x04040c;
+const ALL=[];
+
+function Scene3D(id,dist,elev){
+  const box=document.getElementById(id);
+  const W=880,H=440;
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(40,W/H,.1,200);
+  const ren=new THREE.WebGLRenderer({antialias:true});
+  ren.setSize(W,H);ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setClearColor(BG);
+  box.prepend(ren.domElement);
+  scene.add(new THREE.AmbientLight(0xffffff,.5));
+  const dl=new THREE.DirectionalLight(0xffffff,.5);dl.position.set(5,8,4);scene.add(dl);
+  let th=.35,ph=elev||.5,d=dist||8,drag=false,px=0,py=0;
+  const cv=ren.domElement;
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag=true;px=e.clientX;py=e.clientY});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;th-=(e.clientX-px)*.006;ph=Math.max(-.6,Math.min(1.2,ph-(e.clientY-py)*.006));px=e.clientX;py=e.clientY});
+  cv.addEventListener('pointerup',e=>{cv.releasePointerCapture(e.pointerId);drag=false});
+  cv.addEventListener('pointercancel',e=>{drag=false});
+  cv.addEventListener('wheel',e=>{e.preventDefault();d=Math.max(3,Math.min(16,d+e.deltaY*.005))},{passive:false});
+  const o={scene,cam,ren,cv,render(){cam.position.set(d*Math.sin(th)*Math.cos(ph),d*Math.sin(ph),d*Math.cos(th)*Math.cos(ph));cam.lookAt(0,0,0);ren.render(scene,cam)}};
+  ALL.push(o);return o;
+}
+
+// ═══ GEOMETRY HELPERS ═══
+function fibPts(N){const p=[];const g=Math.PI*(3-Math.sqrt(5));for(let i=0;i<N;i++){const y=1-2*i/(N-1);const r=Math.sqrt(1-y*y);const t=g*i;p.push(new THREE.Vector3(r*Math.cos(t),y,r*Math.sin(t)).normalize())}return p}
+
+function mkCharge(pos,sign){
+  const col=sign>0?0x55aaff:0xff5555;
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.22,20,14),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.55,roughness:.3}));
+  m.position.copy(pos);
+  const gl=new THREE.Mesh(new THREE.SphereGeometry(.42,14,10),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.06,depthWrite:false}));
+  m.add(gl);m.userData={sign};return m;
+}
+
+function mkGSphere(r,col){
+  col=col||0x44ddee;const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(r,52,36),new THREE.MeshPhysicalMaterial({color:col,transparent:true,opacity:.085,side:THREE.DoubleSide,depthWrite:false,roughness:.4})));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(r,28,18),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.13,wireframe:true,depthWrite:false})));
+  g.setR=function(nr){g.children.forEach((c,i)=>{c.geometry.dispose();c.geometry=new THREE.SphereGeometry(nr,i?28:52,i?18:36)})};
+  return g;
+}
+
+function mkGCyl(r,h,col){
+  col=col||0x44ddee;const g=new THREE.Group();
+  // Body
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,48,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.06,side:THREE.DoubleSide,depthWrite:false})));
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,22,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.11,wireframe:true,depthWrite:false})));
+  // Caps
+  const capCol=0x55ee88;
+  [-1,1].forEach(s=>{
+    const cap=new THREE.Mesh(new THREE.CircleGeometry(r,36),new THREE.MeshBasicMaterial({color:capCol,transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false}));
+    cap.rotation.x=-Math.PI/2;cap.position.y=s*h/2;g.add(cap);
+    // cap edge ring
+    const pts=[];for(let a=0;a<=Math.PI*2;a+=.15)pts.push(new THREE.Vector3(Math.cos(a)*r,s*h/2,Math.sin(a)*r));
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:capCol,transparent:true,opacity:.2})));
+  });
+  g.rebuild=function(nr,nh){while(g.children.length){g.children[0].geometry?.dispose();g.remove(g.children[0])}
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(nr,nr,nh,48,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.06,side:THREE.DoubleSide,depthWrite:false})));
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(nr,nr,nh,22,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.11,wireframe:true,depthWrite:false})));
+    [-1,1].forEach(s=>{const cap=new THREE.Mesh(new THREE.CircleGeometry(nr,36),new THREE.MeshBasicMaterial({color:capCol,transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false}));cap.rotation.x=-Math.PI/2;cap.position.y=s*nh/2;g.add(cap);const pts=[];for(let a=0;a<=Math.PI*2;a+=.15)pts.push(new THREE.Vector3(Math.cos(a)*nr,s*nh/2,Math.sin(a)*nr));g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:capCol,transparent:true,opacity:.2})))});
+  };
+  return g;
+}
+
+function mkArrow(from,dir,len,col,hl,hw){
+  const d=dir.clone().normalize();
+  const a=new THREE.ArrowHelper(d,from,len,col,hl||.16,hw||.07);
+  a.line.material.transparent=true;a.line.material.opacity=.4;
+  a.cone.material.transparent=true;a.cone.material.opacity=.45;
+  return a;
+}
+
+function mkTube(origin,dir,len,col){
+  const pts=[];const d=dir.clone().normalize();const n=Math.max(3,Math.round(len/.12));
+  for(let i=0;i<=n;i++){const t=i/n*len;pts.push(new THREE.Vector3(origin.x+d.x*t,origin.y+d.y*t,origin.z+d.z*t))}
+  const curve=new THREE.CatmullRomCurve3(pts);
+  return new THREE.Mesh(new THREE.TubeGeometry(curve,n,0.012,5,false),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.18}));
+}
+
+function clearGroup(g){while(g.children.length){const c=g.children[0];if(c.geometry)c.geometry.dispose();if(c.material){if(c.material.dispose)c.material.dispose()}g.remove(c)}}
+
+function mkGrid(s){return new THREE.GridHelper(s||10,20,0x0e0e20,0x070714)}
+
+// ═══ SCENE 1: FLUX LAB ═══
+const S1=Scene3D('bxFl',9);
+S1.scene.add(mkGrid(10));
+let fGS=mkGSphere(2.5);S1.scene.add(fGS);
+let fCharges=[],fLines=new THREE.Group();S1.scene.add(fLines);
+addFQ(1);
+
+function addFQ(sign){
+  const a=Math.random()*Math.PI*2,r=.3+Math.random()*3,el=(Math.random()-.5)*1;
+  const pos=new THREE.Vector3(r*Math.cos(a)*Math.cos(el),r*Math.sin(el)+.15,r*Math.sin(a)*Math.cos(el));
+  const c=mkCharge(pos,sign);S1.scene.add(c);fCharges.push(c);rebuildFL();
+}
+function clearFQ(){fCharges.forEach(c=>S1.scene.remove(c));fCharges=[];rebuildFL()}
+function rebuildFL(){
+  clearGroup(fLines);
+  fCharges.forEach(ch=>{
+    const dirs=fibPts(16);const col=ch.userData.sign>0?0x4499ff:0xff4444;
+    dirs.forEach(d=>{
+      const dd=ch.userData.sign>0?d.clone():d.clone().negate();
+      fLines.add(mkTube(ch.position.clone(),dd,3.5,col));
+      fLines.add(mkArrow(ch.position.clone().add(dd.clone().multiplyScalar(2.8)),dd,.35,col,.11,.05));
+    });
+  });
+}
+
+document.getElementById('flR').oninput=function(){const r=+this.value;document.getElementById('flRv').textContent=r.toFixed(1);fGS.setR(r)};
+function updateFEq(){
+  const r=+document.getElementById('flR').value;let qe=0;
+  fCharges.forEach(c=>{if(c.position.length()<=r)qe+=c.userData.sign});
+  const ni=fCharges.filter(c=>c.position.length()<=r).length;
+  if(qe===0)rk('eqFl','\\Phi_E=\\frac{0}{\\varepsilon_0}=0');
+  else{const s=qe===1?'':qe===-1?'-':qe;rk('eqFl','\\Phi_E=\\frac{'+s+'Q}{\\varepsilon_0}')}
+  document.getElementById('flN').textContent=`${ni} enclosed, ${fCharges.length-ni} outside — only enclosed charges count`;
+}
+
+// ═══ SCENE 2: SPHERE ═══
+const S2=Scene3D('bxSp',8,.45);
+S2.scene.add(mkGrid(8));
+S2.scene.add(mkCharge(new THREE.Vector3(0,0,0),1));
+let spGS=mkGSphere(2.5);S2.scene.add(spGS);
+let spFG=new THREE.Group(),spDG=new THREE.Group();S2.scene.add(spFG);S2.scene.add(spDG);
+buildSp();
+
+function buildSp(){
+  clearGroup(spFG);clearGroup(spDG);
+  const r=+document.getElementById('spR').value;
+  fibPts(26).forEach((d,i)=>{
+    // Field line from center to beyond surface
+    spFG.add(mkTube(new THREE.Vector3(0,0,0),d,r+1.3,0xffcc33));
+    // E arrow at surface
+    spFG.add(mkArrow(d.clone().multiplyScalar(r-.05),d,.5,0xffcc33,.13,.06));
+    // dA arrow every 3rd point
+    if(i%3===0)spDG.add(mkArrow(d.clone().multiplyScalar(r+.02),d,.38,0x55ee88,.1,.05));
+  });
+}
+
+document.getElementById('spR').oninput=function(){const r=+this.value;document.getElementById('spRv').textContent=r.toFixed(1);spGS.setR(r);buildSp();updSpEq()};
+document.getElementById('spQ').oninput=function(){document.getElementById('spQv').textContent=this.value;updSpEq()};
+function updSpEq(){const r=+document.getElementById('spR').value,Q=+document.getElementById('spQ').value;rk('eqSp',`E(4\\pi(${r.toFixed(1)})^2)=\\frac{${Q}Q}{\\varepsilon_0}\\;\\Rightarrow\\;E=\\frac{${Q}kQ}{${(r*r).toFixed(1)}}`)}
+updSpEq();
+
+// ═══ SCENE 3: CYLINDER ═══
+const S3=Scene3D('bxCy',10,.55);
+S3.scene.add(mkGrid(8));
+// Wire along Y
+S3.scene.add(new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,8,12),new THREE.MeshStandardMaterial({color:0x55aaff,emissive:0x55aaff,emissiveIntensity:.4})));
+for(let y=-3.5;y<=3.5;y+=.28){const d=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),new THREE.MeshBasicMaterial({color:0x55aaff}));d.position.y=y;S3.scene.add(d)}
+let cyGS,cyFG=new THREE.Group();S3.scene.add(cyFG);
+buildCy();
+
+function buildCy(){
+  if(cyGS)S3.scene.remove(cyGS);clearGroup(cyFG);
+  const r=+document.getElementById('cyR').value,h=4;
+  cyGS=mkGCyl(r,h);S3.scene.add(cyGS);
+  // Radial E arrows on curved surface
+  const nR=5,nP=14;
+  for(let ring=0;ring<nR;ring++){const y=-h*.35+ring*h*.7/(nR-1);
+    for(let i=0;i<nP;i++){const th=i/nP*Math.PI*2;
+      const dir=new THREE.Vector3(Math.cos(th),0,Math.sin(th));
+      const pos=dir.clone().multiplyScalar(r);pos.y=y;
+      cyFG.add(mkArrow(pos,dir,.45,0xffcc33,.11,.05));
+    }
+  }
+  // Red X indicators on caps
+  [-1,1].forEach(s=>{
+    const pts=[];for(let a=0;a<=Math.PI*2;a+=.25)pts.push(new THREE.Vector3(Math.cos(a)*.2,s*h/2,Math.sin(a)*.2));
+    cyFG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xff5555,transparent:true,opacity:.3})));
+  });
+}
+
+document.getElementById('cyR').oninput=function(){document.getElementById('cyRv').textContent=(+this.value).toFixed(1);buildCy();updCyEq()};
+document.getElementById('cyL').oninput=function(){document.getElementById('cyLv').textContent=this.value;updCyEq()};
+function updCyEq(){const r=+document.getElementById('cyR').value,l=+document.getElementById('cyL').value;rk('eqCy',`E\\cdot2\\pi(${r.toFixed(1)})L=\\frac{${l}\\lambda_0 L}{\\varepsilon_0}\\;\\Rightarrow\\;E=\\frac{${l}\\lambda_0}{2\\pi\\varepsilon_0(${r.toFixed(1)})}`)}
+updCyEq();
+
+// ═══ SCENE 4: PLANE ═══
+const S4=Scene3D('bxPl',10,.5);
+S4.scene.add(mkGrid(10));
+// Sheet at y=0
+const shMat=new THREE.MeshBasicMaterial({color:0xffaa55,transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false});
+const sh=new THREE.Mesh(new THREE.PlaneGeometry(7,7),shMat);sh.rotation.x=-Math.PI/2;S4.scene.add(sh);
+for(let x=-3;x<=3;x+=.45)for(let z=-3;z<=3;z+=.45){const d=new THREE.Mesh(new THREE.SphereGeometry(.03,6,4),new THREE.MeshBasicMaterial({color:0xffaa55}));d.position.set(x,0,z);S4.scene.add(d)}
+let plGS,plFG=new THREE.Group();S4.scene.add(plFG);
+buildPl();
+
+function buildPl(){
+  if(plGS)S4.scene.remove(plGS);clearGroup(plFG);
+  const h=+document.getElementById('plH').value,pr=1.1;
+  plGS=mkGCyl(pr,h*2);S4.scene.add(plGS);
+  const sig=+document.getElementById('plS').value;const al=.22+sig*.07;
+  // E-field arrows above and below
+  const grid=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,0],[0,1],[1,-1],[1,0],[1,1]];
+  grid.forEach(([x,z])=>{
+    for(let j=0;j<3;j++){
+      const y=h*.1+j*al*1.35;
+      plFG.add(mkArrow(new THREE.Vector3(x,y,z),new THREE.Vector3(0,1,0),al,0xffcc33,.09,.045));
+      plFG.add(mkArrow(new THREE.Vector3(x,-y,z),new THREE.Vector3(0,-1,0),al,0xffcc33,.09,.045));
+    }
+  });
+  // dA arrows on caps
+  plFG.add(mkArrow(new THREE.Vector3(0,h,0),new THREE.Vector3(0,1,0),.4,0x55ee88,.12,.06));
+  plFG.add(mkArrow(new THREE.Vector3(0,-h,0),new THREE.Vector3(0,-1,0),.4,0x55ee88,.12,.06));
+}
+
+document.getElementById('plH').oninput=function(){document.getElementById('plHv').textContent=(+this.value).toFixed(1);buildPl()};
+document.getElementById('plS').oninput=function(){document.getElementById('plSv').textContent=this.value;buildPl();updPlEq()};
+function updPlEq(){const s=+document.getElementById('plS').value;rk('eqPl',`2EA=\\frac{${s}\\sigma_0 A}{\\varepsilon_0}\\;\\Rightarrow\\;E=\\frac{${s}\\sigma_0}{2\\varepsilon_0}`)}
+updPlEq();
+
+// ═══ SCENE 5: CONDUCTOR ═══
+const S5=Scene3D('bxCd',9,.45);
+S5.scene.add(mkGrid(8));
+let cdGrp=new THREE.Group();S5.scene.add(cdGrp);
+let cdM=0;
+
+function setCM(m){
+  cdM=m;[0,1,2,3].forEach(i=>document.getElementById('cm'+i).classList.toggle('on',i===m));
+  buildCd();
+  const labels=['E = 0 Inside Conductor','All Charge on Surface','E at Surface = σ/ε₀','Cavity with +Q'];
+  const notes=['Gaussian surface inside metal → E=0 → Φ=0 → Q_enc=0','No charge in the bulk. All excess charge migrates to outer surface.','Tiny pillbox: inside cap (E=0) + outside cap (E) → E = σ/ε₀','Inner surface: −Q. Outer: +Q. Shell stays neutral.'];
+  const eqs=['\\vec{E}_{\\text{inside}}=0\\;\\Rightarrow\\;Q_{\\text{enc}}=0','Q_{\\text{bulk}}=0,\\quad Q_{\\text{surface}}=Q_{\\text{total}}','EA=\\frac{\\sigma A}{\\varepsilon_0}\\;\\Rightarrow\\;E=\\frac{\\sigma}{\\varepsilon_0}','Q_{\\text{inner}}=-Q,\\quad Q_{\\text{outer}}=+Q'];
+  document.getElementById('cdL').textContent=labels[m];
+  document.getElementById('cdN').textContent=notes[m];
+  rk('eqCd',eqs[m]);
+}
+
+function buildCd(){
+  clearGroup(cdGrp);
+  const R=2.4;
+  if(cdM===0){
+    // Solid conductor + internal Gaussian surface
+    cdGrp.add(new THREE.Mesh(new THREE.SphereGeometry(R,48,32),new THREE.MeshPhysicalMaterial({color:0xd09030,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false,roughness:.4,metalness:.3})));
+    cdGrp.add(new THREE.Mesh(new THREE.SphereGeometry(R,20,14),new THREE.MeshBasicMaterial({color:0xd09030,transparent:true,opacity:.12,wireframe:true,depthWrite:false})));
+    fibPts(55).forEach(d=>{const c=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),new THREE.MeshBasicMaterial({color:0x55aaff}));c.position.copy(d.clone().multiplyScalar(R-.02));cdGrp.add(c)});
+    // Interior Gaussian sphere (yellow-ish)
+    cdGrp.add(mkGSphere(1.3,0xffdd44));
+  }
+  else if(cdM===1){
+    cdGrp.add(new THREE.Mesh(new THREE.SphereGeometry(R,48,32),new THREE.MeshPhysicalMaterial({color:0xd09030,transparent:true,opacity:.05,side:THREE.DoubleSide,depthWrite:false})));
+    cdGrp.add(new THREE.Mesh(new THREE.SphereGeometry(R,16,12),new THREE.MeshBasicMaterial({color:0xd09030,transparent:true,opacity:.08,wireframe:true,depthWrite:false})));
+    // Dense surface charges
+    fibPts(100).forEach(d=>{
+      const c=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshStandardMaterial({color:0x55aaff,emissive:0x55aaff,emissiveIntensity:.4}));
+      c.position.copy(d.clone().multiplyScalar(R-.02));cdGrp.add(c);
+    });
+    // Field lines radiating outward
+    fibPts(20).forEach(d=>{
+      cdGrp.add(mkTube(d.clone().multiplyScalar(R+.05),d,1.8,0x55aaff));
+      cdGrp.add(mkArrow(d.clone().multiplyScalar(R+1.6),d,.3,0x55aaff,.1,.05));
+    });
+  }
+  else if(cdM===2){
+    cdGrp.add(new THREE.Mesh(new THREE.SphereGeometry(R,48,32),new THREE.MeshPhysicalMaterial({color:0xd09030,transparent:true,opacity:.08,side:THREE.DoubleSide,depthWrite:false})));
+    cdGrp.add(new THREE.Mesh(new THREE.SphereGeometry(R,16,12),new THREE.MeshBasicMaterial({color:0xd09030,transparent:true,opacity:.08,wireframe:true,depthWrite:false})));
+    fibPts(50).forEach(d=>{const c=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0x55aaff}));c.position.copy(d.clone().multiplyScalar(R-.02));cdGrp.add(c)});
+    // Pillbox at top of sphere
+    const pbH=.5;
+    cdGrp.add(new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,pbH,16),new THREE.MeshBasicMaterial({color:0x44ddee,transparent:true,opacity:.1,wireframe:true,depthWrite:false})));
+    cdGrp.children[cdGrp.children.length-1].position.y=R;
+    // E arrow from top
+    cdGrp.add(mkArrow(new THREE.Vector3(0,R+.3,0),new THREE.Vector3(0,1,0),.85,0xffcc33,.14,.07));
+    // dA arrow
+    cdGrp.add(mkArrow(new THREE.Vector3(.14,R+.3,0),new THREE.Vector3(0,1,0),.32,0x55ee88,.09,.045));
+    // A couple more E arrows around the sphere
+    [[1,0,0],[0,0,1],[-1,0,0],[0,0,-1]].forEach(([x,y,z])=>{
+      const d=new THREE.Vector3(x,y,z).normalize();
+      cdGrp.add(mkArrow(d.clone().multiplyScalar(R+.1),d,.65,0xffcc33,.12,.06));
+    });
+  }
+  else{
+    // Cavity with +Q
+    const oR=2.7,iR=1.2;
+    // Outer shell
+    cdGrp.add(new THREE.Mesh(new THREE.SphereGeometry(oR,48,32),new THREE.MeshPhysicalMaterial({color:0xd09030,transparent:true,opacity:.06,side:THREE.DoubleSide,depthWrite:false})));
+    cdGrp.add(new THREE.Mesh(new THREE.SphereGeometry(oR,16,12),new THREE.MeshBasicMaterial({color:0xd09030,transparent:true,opacity:.08,wireframe:true,depthWrite:false})));
+    // Inner cavity (dark void)
+    cdGrp.add(new THREE.Mesh(new THREE.SphereGeometry(iR,32,20),new THREE.MeshBasicMaterial({color:0x04040c,transparent:true,opacity:.88,side:THREE.BackSide})));
+    cdGrp.add(new THREE.Mesh(new THREE.SphereGeometry(iR,14,10),new THREE.MeshBasicMaterial({color:0xd09030,transparent:true,opacity:.1,wireframe:true,depthWrite:false})));
+    // +Q center
+    cdGrp.add(mkCharge(new THREE.Vector3(0,0,0),1));
+    // −Q on inner surface (red)
+    fibPts(26).forEach(d=>{const c=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),new THREE.MeshBasicMaterial({color:0xff5555}));c.position.copy(d.clone().multiplyScalar(iR+.03));cdGrp.add(c)});
+    // +Q on outer surface (blue)
+    fibPts(44).forEach(d=>{const c=new THREE.Mesh(new THREE.SphereGeometry(.065,8,6),new THREE.MeshBasicMaterial({color:0x55aaff}));c.position.copy(d.clone().multiplyScalar(oR-.02));cdGrp.add(c)});
+    // Field lines: cavity charge → inner surface
+    fibPts(12).forEach(d=>cdGrp.add(mkTube(new THREE.Vector3(0,0,0),d,iR*.85,0x4499ff)));
+    // Field lines: outer surface → outward
+    fibPts(18).forEach(d=>{
+      cdGrp.add(mkTube(d.clone().multiplyScalar(oR+.05),d,1.6,0x4499ff));
+      cdGrp.add(mkArrow(d.clone().multiplyScalar(oR+1.4),d,.28,0x4499ff,.09,.045));
+    });
+    // Gaussian surface in metal
+    cdGrp.add(mkGSphere(1.9,0xffdd44));
+  }
+}
+setCM(0);
+
+// ═══ ANIMATION LOOP ═══
+let T=0;
+function loop(){
+  T++;
+  // Pulse glow on flux charges
+  fCharges.forEach(c=>{if(c.children[0])c.children[0].material.opacity=.04+.03*Math.sin(T*.04)});
+  // Slow auto-rotate on idle (very subtle)
+  ALL.forEach(s=>s.render());
+  updateFEq();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
